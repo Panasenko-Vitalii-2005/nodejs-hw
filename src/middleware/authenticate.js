@@ -1,19 +1,24 @@
 import createHttpError from 'http-errors';
+import { isObjectIdOrHexString } from 'mongoose';
 import { Session } from '../models/session.js';
 import { User } from '../models/user.js';
 
 export async function authenticate(req, res, next) {
-  const { accessToken } = req.cookies;
+  const { sessionId, accessToken } = req.cookies;
 
   if (!accessToken) {
     throw createHttpError(401, 'Missing access token');
   }
 
-  if (typeof accessToken !== 'string') {
+  if (
+    typeof sessionId !== 'string' ||
+    !isObjectIdOrHexString(sessionId) ||
+    typeof accessToken !== 'string'
+  ) {
     throw createHttpError(401, 'Session not found');
   }
 
-  const session = await Session.findOne({ accessToken });
+  const session = await Session.findOne({ _id: sessionId, accessToken });
 
   if (!session) {
     throw createHttpError(401, 'Session not found');
@@ -23,7 +28,7 @@ export async function authenticate(req, res, next) {
     throw createHttpError(401, 'Access token expired');
   }
 
-  const user = await User.findById(session.userId);
+  const user = await User.findById(session.userId).select('-password');
 
   if (!user) {
     throw createHttpError(401);

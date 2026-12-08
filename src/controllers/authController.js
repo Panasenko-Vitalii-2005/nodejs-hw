@@ -74,6 +74,8 @@ export async function refreshUserSession(req, res) {
   }
 
   if (session.refreshTokenValidUntil.getTime() <= Date.now()) {
+    await Session.deleteOne(filter);
+    clearSessionCookies(res);
     throw createHttpError(401, 'Session token expired');
   }
 

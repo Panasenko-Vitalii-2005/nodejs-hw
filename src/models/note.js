@@ -19,6 +19,6 @@ const noteSchema = new mongoose.Schema(
   { timestamps: true, collection: 'notes' },
 );
 
-noteSchema.index({ tag: 1 });
+noteSchema.index({ tag: 1, userId: 1 });
 
 export const Note = mongoose.model('Note', noteSchema);
