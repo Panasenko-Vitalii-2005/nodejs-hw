@@ -3,7 +3,7 @@ import { Note } from '../models/note.js';
 
 export async function getAllNotes(req, res) {
   const { page, perPage, tag, search } = req.query;
-  const filter = {};
+  const filter = { userId: req.user._id };
 
   if (tag) {
     filter.tag = tag;
@@ -35,7 +35,10 @@ export async function getAllNotes(req, res) {
 }
 
 export async function getNoteById(req, res) {
-  const note = await Note.findById(req.params.noteId);
+  const note = await Note.findOne({
+    _id: req.params.noteId,
+    userId: req.user._id,
+  });
 
   if (!note) {
     throw createHttpError(404, 'Note not found');
@@ -45,14 +48,14 @@ export async function getNoteById(req, res) {
 }
 
 export async function createNote(req, res) {
-  const note = new Note(req.body);
+  const note = new Note({ ...req.body, userId: req.user._id });
   await note.save();
   res.status(201).json(note);
 }
 
 export async function updateNote(req, res) {
-  const note = await Note.findByIdAndUpdate(
-    req.params.noteId,
+  const note = await Note.findOneAndUpdate(
+    { _id: req.params.noteId, userId: req.user._id },
     { $set: req.body },
     { returnDocument: 'after', runValidators: true },
   );
@@ -65,7 +68,10 @@ export async function updateNote(req, res) {
 }
 
 export async function deleteNote(req, res) {
-  const note = await Note.findByIdAndDelete(req.params.noteId);
+  const note = await Note.findOneAndDelete({
+    _id: req.params.noteId,
+    userId: req.user._id,
+  });
 
   if (!note) {
     throw createHttpError(404, 'Note not found');
