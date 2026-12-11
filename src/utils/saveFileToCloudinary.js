@@ -32,10 +32,15 @@ export function saveFileToCloudinary(buffer, userId) {
         if (error) {
           return reject(error);
         }
-        if (!result?.secure_url?.startsWith('https://')) {
+        const secureUrl = result?.secure_url;
+        if (
+          typeof secureUrl !== 'string' ||
+          !secureUrl.startsWith('https://') ||
+          !URL.canParse(secureUrl)
+        ) {
           return reject(new Error('Cloudinary did not return an HTTPS URL'));
         }
-        resolve(result.secure_url);
+        resolve(result);
       },
     );
 

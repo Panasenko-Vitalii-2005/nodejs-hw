@@ -2,9 +2,8 @@ import nodemailer from 'nodemailer';
 
 let transporter;
 
-export async function sendEmail({ to, subject, html }) {
-  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD, SMTP_FROM } =
-    process.env;
+export async function sendEmail({ from, to, subject, html }) {
+  const { SMTP_HOST, SMTP_PORT, SMTP_USER, SMTP_PASSWORD } = process.env;
   const port = Number(SMTP_PORT);
 
   if (
@@ -14,7 +13,7 @@ export async function sendEmail({ to, subject, html }) {
     port > 65535 ||
     !SMTP_USER ||
     !SMTP_PASSWORD ||
-    !SMTP_FROM
+    !from
   ) {
     throw new Error('SMTP configuration is incomplete or invalid');
   }
@@ -30,5 +29,5 @@ export async function sendEmail({ to, subject, html }) {
     socketTimeout: 15_000,
   });
 
-  await transporter.sendMail({ from: SMTP_FROM, to, subject, html });
+  return transporter.sendMail({ from, to, subject, html });
 }

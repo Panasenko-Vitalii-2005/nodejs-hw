@@ -8,9 +8,9 @@ export async function updateUserAvatar(req, res) {
   }
 
   const userId = req.user._id;
-  let url;
+  let result;
   try {
-    url = await saveFileToCloudinary(req.file.buffer, userId);
+    result = await saveFileToCloudinary(req.file.buffer, userId);
   } catch (error) {
     if (error?.name === 'TimeoutError') {
       throw createHttpError(504, 'Avatar upload timed out');
@@ -18,13 +18,14 @@ export async function updateUserAvatar(req, res) {
     throw createHttpError(502, 'Failed to upload avatar');
   }
 
-  const { matchedCount } = await User.updateOne(
-    { _id: userId },
-    { $set: { avatar: url } },
+  const user = await User.findByIdAndUpdate(
+    userId,
+    { $set: { avatar: result.secure_url } },
+    { returnDocument: 'after' },
   );
-  if (matchedCount === 0) {
+  if (!user) {
     throw createHttpError(404, 'User not found');
   }
 
-  res.status(200).json({ url });
+  res.status(200).json({ avatar: user.avatar });
 }

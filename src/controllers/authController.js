@@ -144,7 +144,12 @@ export async function requestResetEmail(req, res) {
   });
 
   try {
-    await sendEmail({ to: user.email, subject: 'Reset your password', html });
+    await sendEmail({
+      from: process.env.SMTP_FROM,
+      to: user.email,
+      subject: 'Reset your password',
+      html,
+    });
   } catch (error) {
     req.log?.warn(
       { code: error?.code, responseCode: error?.responseCode },
