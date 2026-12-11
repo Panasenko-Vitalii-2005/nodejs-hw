@@ -16,7 +16,12 @@ const app = express();
 const PORT = Number(process.env.PORT) || 3000;
 
 app.use(logger);
-app.use(cors());
+app.use(
+  cors({
+    origin: ['https://09-auth-unsf.vercel.app'],
+    credentials: true,
+  }),
+);
 app.use(express.json());
 app.use(cookieParser());
 
