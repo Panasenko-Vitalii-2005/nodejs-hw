@@ -143,16 +143,30 @@ export async function requestResetEmail(req, res) {
     resetLink: resetLink.href,
   });
 
+  req.log?.info(
+    { event: 'password_reset_smtp_started' },
+    'Password reset email SMTP send started',
+  );
+
+  let delivery;
   try {
-    await sendEmail({
+    delivery = await sendEmail({
       from: process.env.SMTP_FROM,
       to: user.email,
       subject: 'Reset your password',
       html,
     });
   } catch (error) {
+    const { code, responseCode } = error ?? {};
     req.log?.warn(
-      { code: error?.code, responseCode: error?.responseCode },
+      {
+        event: 'password_reset_smtp_failed',
+        code:
+          typeof code === 'string' && /^[A-Z][A-Z0-9_]{0,31}$/.test(code)
+            ? code
+            : undefined,
+        responseCode: Number.isInteger(responseCode) ? responseCode : undefined,
+      },
       'Password reset email failed',
     );
     throw createHttpError(
@@ -160,6 +174,28 @@ export async function requestResetEmail(req, res) {
       'Failed to send the email, please try again later.',
     );
   }
+
+  const smtpReply =
+    typeof delivery?.response === 'string'
+      ? /^\s*([2-5]\d{2})(?:[\s-]|$)/.exec(delivery.response)
+      : null;
+  req.log?.info(
+    {
+      event: 'password_reset_smtp_completed',
+      messageId:
+        typeof delivery?.messageId === 'string'
+          ? delivery.messageId
+          : undefined,
+      responseCode: smtpReply ? Number(smtpReply[1]) : undefined,
+      acceptedCount: Array.isArray(delivery?.accepted)
+        ? delivery.accepted.length
+        : 0,
+      rejectedCount: Array.isArray(delivery?.rejected)
+        ? delivery.rejected.length
+        : 0,
+    },
+    'Password reset email SMTP send completed',
+  );
 
   res.status(200).json({ message: RESET_REQUEST_MESSAGE });
 }
