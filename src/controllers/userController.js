@@ -27,5 +27,5 @@ export async function updateUserAvatar(req, res) {
     throw createHttpError(404, 'User not found');
   }
 
-  res.status(200).json({ avatar: user.avatar });
+  res.status(200).json({ url: user.avatar });
 }
